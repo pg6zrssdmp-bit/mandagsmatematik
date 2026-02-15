@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<title>MATEMATIK ESCAPE HUB – ULTIMATE</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:black;color:#00ffff;font-family:'Press Start 2P',cursive;text-align:center}
+h1{color:#ff00ff;text-shadow:0 0 15px #ff00ff}
+.room{margin:20px auto;padding:20px;width:85%;border:3px solid #00ffff;box-shadow:0 0 20px #00ffff;background:rgba(0,0,0,0.85)}
+button{margin:8px;padding:10px 18px;font-family:inherit;background:#ff00ff;border:none;cursor:pointer}
+button:hover{background:#00ffff}
+.locked{background:#333;color:#666}
+canvas{background:#111;margin-top:10px}
+#bossBar{width:80%;height:25px;border:2px solid red;margin:10px auto}
+#bossHP{height:100%;width:100%;background:red}
+</style>
+</head>
+<body>
+
+<h1>🔐 MATEMATIK ESCAPE HUB – ULTIMATE 🔐</h1>
+
+<div id="start" class="room">
+<p>Holdnavn:</p>
+<input id="team">
+<br><button onclick="start()">START</button>
+</div>
+
+<div id="hub" class="room" style="display:none">
+<h2>KONTROLRUM</h2>
+<button id="b0" onclick="openRoom(0)">📈 Lineær funktion</button>
+<button id="b1" onclick="openRoom(1)">💰 Rente</button>
+<button id="b2" onclick="openRoom(2)">📐 Trigonometri</button>
+<button id="b3" onclick="openRoom(3)">📊 Statistik</button>
+<button id="b4" onclick="openRoom(4)">🎲 Sandsynlighed</button>
+<button id="bossBtn" class="locked" disabled onclick="boss()">👾 FINAL BOSS</button>
+<p id="score">Score: 0</p>
+</div>
+
+<div id="game"></div>
+<div id="leader"></div>
+
+<script>
+let score=0, solved=[0,0,0,0,0], startTime, hints=0, teamName=""
+let data={}
+
+/* ---------- LYD ---------- */
+let ctx=new (window.AudioContext||window.webkitAudioContext)()
+function beep(f,t){let o=ctx.createOscillator();o.type="sine";o.frequency.value=f;o.connect(ctx.destination);o.start();setTimeout(()=>o.stop(),t)}
+function music(){
+let o=ctx.createOscillator();o.type="triangle";o.frequency.value=220;o.connect(ctx.destination);o.start();setInterval(()=>o.frequency.value=Math.random()*200+200,800)
+}
+
+/* ---------- START ---------- */
+function start(){
+teamName=document.getElementById("team").value
+if(teamName==""){alert("Indtast navn");return}
+document.getElementById("start").style.display="none"
+document.getElementById("hub").style.display="block"
+music()
+}
+
+/* ---------- RANDOM DATA ---------- */
+function genData(){
+data.a=Math.floor(Math.random()*4)+1
+data.b=Math.floor(Math.random()*5)+1
+data.x=Math.floor(Math.random()*5)+1
+data.r=(Math.floor(Math.random()*3)+2)/100
+data.k=Math.floor(Math.random()*3)+2
+}
+genData()
+
+/* ---------- OPEN ROOM ---------- */
+function openRoom(i){
+hints=0
+startTime=Date.now()
+let html=""
+if(i==0){
+html=`<p>f(x)=${data.a}x+${data.b}. Hvad er f(${data.x})?</p>
+<canvas id="graph" width="300" height="300"></canvas>`
+setTimeout(drawGraph,100)
+}
+if(i==1){
+html=`<p>10.000 kr forrentes med ${data.r*100}% i ${data.k} år. Slutbeløb (afrundet)?</p>`
+}
+if(i==2){
+html=`<p>Retvinklet trekant: kateter 3 og 4. Hypotenuse?</p>
+<canvas id="tri" width="300" height="200"></canvas>`
+setTimeout(drawTri,100)
+}
+if(i==3){
+html=`<p>Tal: 4, 6, 8, 10. Middelværdi?</p>`
+}
+if(i==4){
+html=`<p>Mønt ${data.k} gange. P(præcis 1 plat)? (3 decimaler)</p>`
+}
+document.getElementById("game").innerHTML=
+`<div class="room">${html}
+<input id="ans"><br>
+<button onclick="check(${i})">SVAR</button>
+<button onclick="hint()">HINT</button>
+<p id="h"></p></div>`
+}
+
+function hint(){if(hints<2){hints++;document.getElementById("h").innerHTML+="Hint brugt<br>"}}
+
+/* ---------- CHECK ---------- */
+function check(i){
+let val=document.getElementById("ans").value
+let correct
+if(i==0) correct=data.a*data.x+data.b
+if(i==1) correct=Math.round(10000*Math.pow(1+data.r,data.k))
+if(i==2) correct=5
+if(i==3) correct=7
+if(i==4){
+correct=(data.k*(0.5)**data.k).toFixed(3)
+}
+
+if(val==correct){
+beep(700,150)
+let time=(Date.now()-startTime)/1000
+let pts=200-(hints*30)
+if(time>120) pts-=Math.floor((time-120)*2)
+if(pts<0) pts=0
+score+=pts
+solved[i]=1
+document.getElementById("b"+i).classList.add("locked")
+document.getElementById("b"+i).innerHTML+=" ✔"
+document.getElementById("score").innerText="Score: "+score
+document.getElementById("game").innerHTML=""
+if(solved.every(v=>v)){document.getElementById("bossBtn").disabled=false;document.getElementById("bossBtn").classList.remove("locked")}
+}else{
+beep(200,300)
+alert("Forkert")
+}
+}
+
+/* ---------- BOSS ---------- */
+let bossHP=300
+function boss(){
+document.getElementById("game").innerHTML=
+`<div class="room">
+<h2>👾 BOSS</h2>
+<p>Mønt 5 gange. P(præcis 2 plat)? (3 decimaler)</p>
+<input id="bAns"><br>
+<button onclick="attack()">ANGRIB</button>
+<div id="bossBar"><div id="bossHP"></div></div>
+<p>Score: ${score}</p>
+</div>`
+}
+function attack(){
+let correct=(10*(0.5**5)).toFixed(3)
+let val=document.getElementById("bAns").value
+if(val==correct){
+bossHP-=60;score+=40;beep(900,150)
+}else{score-=30;beep(150,400)}
+if(score<0)score=0
+document.getElementById("bossHP").style.width=(bossHP/300*100)+"%"
+if(bossHP<=0){endGame()}
+}
+
+/* ---------- END ---------- */
+function endGame(){
+save()
+document.getElementById("game").innerHTML=`<h2>🎉 SYSTEM GENSTARTET</h2><h3>Score: ${score}</h3><button onclick="leader()">Leaderboard</button>`
+}
+
+function save(){
+let s=JSON.parse(localStorage.getItem("ultimate"))||[]
+s.push({team:teamName,score:score,date:new Date().toLocaleString()})
+s.sort((a,b)=>b.score-a.score)
+localStorage.setItem("ultimate",JSON.stringify(s))
+}
+
+function leader(){
+let s=JSON.parse(localStorage.getItem("ultimate"))||[]
+let html="<div class='room'><h3>🏆 LEADERBOARD</h3>"
+s.forEach(e=>html+=`${e.team} – ${e.score}<br>`)
+html+="<br><button onclick='csv()'>Eksportér CSV</button></div>"
+document.getElementById("leader").innerHTML=html
+}
+
+function csv(){
+let s=JSON.parse(localStorage.getItem("ultimate"))||[]
+let text="Hold,Score,Dato\n"
+s.forEach(e=>text+=`${e.team},${e.score},${e.date}\n`)
+let blob=new Blob([text],{type:"text/csv"})
+let a=document.createElement("a")
+a.href=URL.createObjectURL(blob)
+a.download="resultater.csv"
+a.click()
+}
+
+/* ---------- GRAFIK ---------- */
+function drawGraph(){
+let c=document.getElementById("graph"),ctx=c.getContext("2d")
+ctx.strokeStyle="#00ffff"
+ctx.beginPath()
+ctx.moveTo(0,300-(data.b*10))
+ctx.lineTo(300,300-((data.a*10+data.b)*10))
+ctx.stroke()
+}
+function drawTri(){
+let c=document.getElementById("tri"),ctx=c.getContext("2d")
+ctx.strokeStyle="#00ffff"
+ctx.beginPath()
+ctx.moveTo(50,150)
+ctx.lineTo(50,50)
+ctx.lineTo(200,150)
+ctx.closePath()
+ctx.stroke()
+}
+</script>
+</body>
+</html>
